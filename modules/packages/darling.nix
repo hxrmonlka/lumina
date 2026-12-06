@@ -109,6 +109,12 @@
       postPatch = ''
         chmod +x src/external/bootstrap_cmds/migcom.tproj/mig.sh
 
+        substituteInPlace src/external/bootstrap_cmds/CMakeLists.txt \
+          --replace-fail "/bin/chmod" "${pkgs.coreutils}/bin/chmod"
+
+        substituteInPlace src/external/bootstrap_cmds/migcom.tproj/mig.sh \
+          --replace-fail "/bin/rmdir" "rmdir"
+
         patchShebangs \
           src/external/bootstrap_cmds/migcom.tproj/mig.sh \
           src/external/darlingserver/scripts \
