@@ -74,6 +74,10 @@
         hash = "sha256-xp6pMUGVkjpv+vWMl6n1BvO6h0qLMlDBK32EovisaX0=";
       };
 
+      patches = [
+        ../../patches/darling/cctools-ld64-vla-clang21.patch
+      ];
+
       nativeBuildInputs = with pkgs; [
         gawk
         bison
@@ -133,6 +137,14 @@
         substituteInPlace src/external/darling-dmg/src/main-fuse.h \
           --replace-fail "int hfs_getattr(const char* path, struct stat* stat);" "int hfs_getattr(const char* path, struct stat* stat, struct fuse_file_info*);" \
           --replace-fail "int hfs_readdir(const char* path, void* buf, fuse_fill_dir_t filler, off_t offset, struct fuse_file_info* info);" "int hfs_readdir(const char* path, void* buf, fuse_fill_dir_t filler, off_t offset, struct fuse_file_info* info, enum fuse_readdir_flags);"
+
+        substituteInPlace src/external/darling-dmg/src/main-mount.cpp \
+          --replace-fail "static void* mountReady(struct fuse_conn_info* conn);" "static void* mountReady(struct fuse_conn_info* conn, struct fuse_config*);" \
+          --replace-fail "static void* mountReady(struct fuse_conn_info*)" "static void* mountReady(struct fuse_conn_info*, struct fuse_config*)"
+
+        substituteInPlace src/CMakeLists.txt \
+          --replace-fail "lib/include" "lib/include
+        \texternal/configd/dnsinfo"
       '';
 
       cmakeFlags = [
