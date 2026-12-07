@@ -5,11 +5,16 @@
 }: {
   perSystem = {system, ...}: let
     pname = "darling";
-    version = "unstable-2026-11-25";
-    rev = "2a70cb1a5accde44e34656a92a40c490cdccd3c0";
+    version = "unstable-2026-12-03";
+    rev = "1afb443bc60b6fdcc67ec8afbbdad891d7226462";
 
     pkgs = import inputs.nixpkgs {inherit system;};
     stdenv = pkgs.clangStdenv;
+
+    icuData = pkgs.fetchurl {
+      url = "https://github.com/unicode-org/icu/releases/download/release-78.1/icu4c-78.1-data-bin-l.zip";
+      hash = "sha256-D3sD6IdZsEsNjjsn76XM1tAdL3oDNI4N6TFwBKwWf1E=";
+    };
 
     wrappedLibs = with pkgs; [
       freetype
@@ -21,6 +26,7 @@
       libXext
       libXrandr
       libXcursor
+      libXi
       libxkbfile
       cairo
       libglvnd
@@ -67,38 +73,47 @@
         repo = "darling";
         inherit rev;
         fetchSubmodules = true;
-        fetchLFS = true;
-        preFetch = ''
-          export GIT_CLONE_PROTECTION_ACTIVE=false
+        hash = "sha256-SzHU1K05DwF3ojTPEnnrpaJ052iZMKNRIqQs0FbqbQI=";
+        postFetch = ''
+          rm -r $out/src/external/openjdk/test
+          rm -r $out/src/external/libmalloc/tests
+          rm -r $out/src/external/libarchive/libarchive/tar/test
         '';
-        hash = "sha256-xp6pMUGVkjpv+vWMl6n1BvO6h0qLMlDBK32EovisaX0=";
       };
 
+      outputs = ["out" "sdk"];
+
       patches = [
+        ../../patches/darling/fuse3.patch
+        ../../patches/darling/host-test-headers.patch
+        ../../patches/darling/mslc-include-without-metal.patch
+        ../../patches/darling/cametal-layer-dynamic-stub.patch
         ../../patches/darling/cctools-ld64-vla-clang21.patch
       ];
 
       nativeBuildInputs = with pkgs; [
-        gawk
         bison
         ccWrapperBypass
         cmake
+        coreutils
         flex
-        libcap
+        makeWrapper
         ninja
         pkg-config
         python3
-        patchelf
+        unzip
+        xz
       ];
 
       buildInputs =
         wrappedLibs
         ++ [
-          pkgs.libxml2
-          pkgs.libbsd
-          pkgs.openssl
           pkgs.fuse3.dev
+          pkgs.libbsd
+          pkgs.libxml2
+          pkgs.openssl
           stdenv.cc.libc.linuxHeaders
+          pkgs.systemdMinimal
         ];
 
       dontFixCmake = true;
@@ -110,61 +125,87 @@
         chmod +x src/external/bootstrap_cmds/migcom.tproj/mig.sh
 
         substituteInPlace src/external/bootstrap_cmds/CMakeLists.txt \
-          --replace-fail "/bin/chmod" "${pkgs.coreutils}/bin/chmod"
+          --replace-warn "/bin/chmod" "${pkgs.coreutils}/bin/chmod"
 
-        substituteInPlace src/external/bootstrap_cmds/migcom.tproj/mig.sh \
-          --replace-fail "/bin/rmdir" "rmdir"
+        substituteInPlace src/startup/CMakeLists.txt \
+          --replace-warn SETUID ""
+
+        substituteInPlace src/external/basic_cmds/CMakeLists.txt \
+          --replace-warn SETGID ""
 
         patchShebangs \
           src/external/bootstrap_cmds/migcom.tproj/mig.sh \
           src/external/darlingserver/scripts \
+          src/external/darlingserver/tests/host \
           src/external/openssl_certificates/scripts
 
-        substituteInPlace src/startup/CMakeLists.txt \
-          --replace-fail SETUID ""
+        substituteInPlace src/frameworks/CoreServices/CMakeLists.txt \
+          --replace-warn 'if (NOT DARLING_OS_PRODUCT_VERSION OR NOT DARLING_OS_BUILD_VERSION)' \
+                         'if (NOT DARLING_OS_PRODUCT_VERSION)
+          set(DARLING_OS_PRODUCT_VERSION "26.4")
+        endif()
+        if (NOT DARLING_OS_BUILD_VERSION)
+          set(DARLING_OS_BUILD_VERSION "25E246")
+        endif()
+        if (FALSE)'
 
-        if grep -q SETGID src/external/basic_cmds/CMakeLists.txt; then
-          substituteInPlace src/external/basic_cmds/CMakeLists.txt \
-            --replace-fail SETGID ""
-        fi
+        substituteInPlace CMakeLists.txt \
+          --replace-warn "enable_testing()" ""
 
-        substituteInPlace src/external/darling-dmg/CMakeLists.txt \
-          --replace-fail "pkg_check_modules(FUSE REQUIRED fuse)" "pkg_check_modules(FUSE REQUIRED fuse3)" \
-          --replace-fail "wrap_elf(fuse libfuse.so)" "wrap_elf(fuse libfuse3.so)"
+        echo "exit 0" > tools/shutdown-user.sh
 
-        substituteInPlace src/external/darling-dmg/src/main-fuse.h \
-          --replace-fail "#define FUSE_USE_VERSION 26" "#define FUSE_USE_VERSION 31"
-
-        substituteInPlace src/external/darling-dmg/src/main-fuse.cpp \
-          --replace-fail "int hfs_getattr(const char* path, struct stat* stat)" "int hfs_getattr(const char* path, struct stat* stat, struct fuse_file_info*)" \
-          --replace-fail "int hfs_readdir(const char* path, void* buf, fuse_fill_dir_t filler, off_t offset, struct fuse_file_info* info)" "int hfs_readdir(const char* path, void* buf, fuse_fill_dir_t filler, off_t offset, struct fuse_file_info* info, enum fuse_readdir_flags)" \
-          --replace-fail "filler(buf, it->first.c_str(), &it->second, 0)" "filler(buf, it->first.c_str(), &it->second, 0, FUSE_FILL_DIR_DEFAULTS)"
-
-        substituteInPlace src/external/darling-dmg/src/main-fuse.h \
-          --replace-fail "int hfs_getattr(const char* path, struct stat* stat);" "int hfs_getattr(const char* path, struct stat* stat, struct fuse_file_info*);" \
-          --replace-fail "int hfs_readdir(const char* path, void* buf, fuse_fill_dir_t filler, off_t offset, struct fuse_file_info* info);" "int hfs_readdir(const char* path, void* buf, fuse_fill_dir_t filler, off_t offset, struct fuse_file_info* info, enum fuse_readdir_flags);"
-
-        substituteInPlace src/external/darling-dmg/src/main-mount.cpp \
-          --replace-fail "static void* mountReady(struct fuse_conn_info* conn);" "static void* mountReady(struct fuse_conn_info* conn, struct fuse_config*);" \
-          --replace-fail "static void* mountReady(struct fuse_conn_info*)" "static void* mountReady(struct fuse_conn_info*, struct fuse_config*)"
-
-        substituteInPlace src/CMakeLists.txt \
-          --replace-fail "lib/include" "lib/include
-        \texternal/configd/dnsinfo"
+        unzip -p ${icuData} icudt78l.dat \
+          | xz -9e -T0 -c > src/external/icu/darling/data/icudt78l.dat.xz
       '';
 
       cmakeFlags = [
-        "-DCOMPONENTS=stock"
-        "-DDARLING_ARCHS=x86_64"
         "-DCOMPILE_PY2_BYTECODE=OFF"
-        "-DENABLE_METAL=OFF"
+        "-DDARLING_ARCHS=x86_64"
         "-DDARLINGSERVER_XDG_USER_DIR_CMD=${pkgs.xdg-user-dirs}/bin/xdg-user-dir"
       ];
 
       env.NIX_CFLAGS_COMPILE = "-Wno-macro-redefined -Wno-unused-command-line-argument";
       env.LD_LIBRARY_PATH = lib.makeLibraryPath wrappedLibs;
 
+      postInstall = ''
+        mkdir -p $sdk
+
+        sdkDir=$(readlink -f ../Developer)
+
+        while read -r path; do
+          dst="$sdk/Developer/''${path#$sdkDir}"
+
+          if [[ -L "$path" ]]; then
+            target=$(readlink -m "$path")
+            if [[ -e "$target" && "$target" == "$NIX_BUILD_TOP"* && "$target" != "$sdkDir"* ]]; then
+              cp -r -L "$path" "$dst"
+            elif [[ -e "$target" ]]; then
+              cp -d "$path" "$dst"
+            fi
+          elif [[ -f $path ]]; then
+            cp "$path" "$dst"
+          elif [[ -d $path ]]; then
+            mkdir -p "$dst"
+          fi
+        done < <(find $sdkDir)
+
+        mkdir -p $sdk/bin
+        cp src/external/cctools-port/cctools/ld64/src/*-ld $sdk/bin
+        cp src/external/cctools-port/cctools/ar/*-{ar,ranlib} $sdk/bin
+      '';
+
       postFixup = ''
+        storeRefs=$(grep -rl --exclude=mldr --exclude=darpath "$NIX_STORE" $out/libexec/darling \
+          | grep -vxF \
+            -e "$out/libexec/darling/bin/darling-binfmt" \
+            -e "$out/libexec/darling/Library/Developer/DarlingCLT/usr/bin/ld" || true)
+
+        if [[ -n $storeRefs ]]; then
+          echo "$storeRefs"
+          echo "Found references to $NIX_STORE in Darling root (see above)"
+          exit 1
+        fi
+
         patchelf --add-rpath "${lib.makeLibraryPath wrappedLibs}:${pkgs.addDriverRunpath.driverLink}/lib" \
           "$out/libexec/darling/usr/libexec/darling/mldr"
       '';
