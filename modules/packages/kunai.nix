@@ -151,7 +151,11 @@
         };
     };
   in {
-    packages.bun2nix-cli = bun2nix;
+    packages.bun2nix-cli = bun2nix.overrideAttrs (old: {
+      patches =
+        (old.patches or [])
+        ++ [../../patches/bun2nix/lockfile-v2-support.patch];
+    });
     packages.kunai = stable;
     packages.kunai-latest = latest;
   };
