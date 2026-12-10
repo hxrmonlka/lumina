@@ -1,0 +1,112 @@
+--- a/src/lib.rs	2026-12-10 16:21:37.398795278 +0000
++++ b/src/lib.rs	2026-12-10 16:21:37.399795277 +0000
+@@ -26,7 +26,7 @@
+ pub fn convert_lockfile_to_nix_expression(contents: String, options: Options) -> Result<String> {
+     let lockfile = contents.parse::<Lockfile>()?;
+ 
+-    if lockfile.lockfile_version != 1 {
++    if !matches!(lockfile.lockfile_version, 1 | 2) {
+         return Err(Error::UnsupportedLockfileVersion(lockfile.lockfile_version));
+     };
+ 
+@@ -36,3 +36,100 @@
+ 
+     NixExpression::new(packages)?.render_with_options(options)
+ }
++
++#[cfg(test)]
++mod tests {
++    use super::*;
++
++    const V1_LOCKFILE: &str = r#"
++{
++  "lockfileVersion": 1,
++  "workspaces": {
++    "": {
++      "name": "example",
++      "devDependencies": {
++        "@types/bun": "^1.2.4",
++      },
++    },
++    "packages/app": {
++      "name": "@example/app",
++    },
++  },
++  "packages": {
++    "@types/bun": ["@types/bun@1.2.4", "", { "dependencies": { "bun-types": "1.2.4" } }, "sha512-QtuV5OMR8/rdKJs213iwXDpfVvnskPXY/S0ZiFbsTjQZycuqPbMW8Gf/XhLfwE5njW8sxI2WjISURXPlHypMFA=="],
++
++    "bun-types": ["bun-types@1.2.4", "", { "dependencies": { "@types/node": "*", "@types/ws": "~8.5.10" } }, "sha512-nDPymR207ZZEoWD4AavvEaa/KZe/qlrbMSchqpQwovPZCKc7pwMoENjEtHgMKaAjJhy+x6vfqSBA1QU3bJgs0Q=="],
++
++    "@example/app": ["@example/app@workspace:packages/app"],
++  }
++}
++"#;
++
++    const V2_LOCKFILE: &str = r#"
++{
++  "lockfileVersion": 2,
++  "configVersion": 1,
++  "trustedDependencies": [
++    "@types/react",
++  ],
++  "patchedDependencies": {
++    "braces@3.0.3": "patches/braces@3.0.3.patch",
++  },
++  "overrides": {},
++  "catalog": {},
++  "catalogs": {},
++  "workspaces": {
++    "": {
++      "name": "example",
++      "devDependencies": {
++        "@types/bun": "^1.2.4",
++      },
++    },
++    "packages/app": {
++      "name": "@example/app",
++    },
++  },
++  "packages": {
++    "@types/bun": ["@types/bun@1.2.4", "", { "dependencies": { "bun-types": "1.2.4" } }, "sha512-QtuV5OMR8/rdKJs213iwXDpfVvnskPXY/S0ZiFbsTjQZycuqPbMW8Gf/XhLfwE5njW8sxI2WjISURXPlHypMFA=="],
++
++    "bun-types": ["bun-types@1.2.4", "", { "dependencies": { "@types/node": "*", "@types/ws": "~8.5.10" } }, "sha512-nDPymR207ZZEoWD4AavvEaa/KZe/qlrbMSchqpQwovPZCKc7pwMoENjEtHgMKaAjJhy+x6vfqSBA1QU3bJgs0Q=="],
++
++    "@example/app": ["@example/app@workspace:packages/app"],
++  }
++}
++"#;
++
++    #[test]
++    fn converts_lockfile_v1() {
++        let nix = convert_lockfile_to_nix_expression(V1_LOCKFILE.into(), Options {
++            copy_prefix: "./".into(),
++        })
++            .expect("v1 lockfile should convert");
++
++        assert!(nix.contains(r#""@types/bun@1.2.4" = fetchurl {"#));
++        assert!(nix.contains(r#""@example/app" = copyPathToStore ./packages/app;"#));
++    }
++
++    #[test]
++    fn converts_lockfile_v2() {
++        let nix = convert_lockfile_to_nix_expression(V2_LOCKFILE.into(), Options {
++            copy_prefix: "./".into(),
++        })
++            .expect("v2 lockfile should convert");
++
++        assert!(nix.contains(r#""@types/bun@1.2.4" = fetchurl {"#));
++        assert!(nix.contains(r#""@example/app" = copyPathToStore ./packages/app;"#));
++    }
++
++    #[test]
++    fn rejects_unsupported_lockfile_versions() {
++        let lockfile = V1_LOCKFILE.replace("\"lockfileVersion\": 1", "\"lockfileVersion\": 3");
++
++        let err = convert_lockfile_to_nix_expression(lockfile, Options {
++            copy_prefix: "./".into(),
++        })
++            .expect_err("v3 lockfile should be rejected");
++
++        assert!(err.to_string().contains("Unsupported lockfile version: '3'"));
++    }
++}
