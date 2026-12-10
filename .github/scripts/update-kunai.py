@@ -29,7 +29,15 @@ def github_text(url):
 
 
 def run(args):
-    return subprocess.run(args, check=True, text=True, capture_output=True).stdout.strip()
+    result = subprocess.run(args, text=True, capture_output=True)
+    if result.returncode != 0:
+        diagnostics = [f"Command {args} failed with exit code {result.returncode}"]
+        if result.stdout.strip():
+            diagnostics.append(f"stdout:\n{result.stdout.strip()}")
+        if result.stderr.strip():
+            diagnostics.append(f"stderr:\n{result.stderr.strip()}")
+        raise RuntimeError("\n\n".join(diagnostics))
+    return result.stdout.strip()
 
 
 def replace_once(pattern, replacement, content, label, flags=0):
