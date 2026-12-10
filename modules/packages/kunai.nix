@@ -110,12 +110,59 @@
       };
     };
 
+    # Kunai upstream writes lockfileVersion 2 lockfiles with bun 1.4.5 (see
+    # `devEngines` in the pinned package.json). The bun in this nixpkgs pin is
+    # 1.3.13, which fails with `Unknown lockfile version` on lockfileVersion 2,
+    # so `kunai-latest` installs with a pinned upstream bun instead. Drop this
+    # once the pinned nixpkgs ships bun >= 1.4.4.
+    kunaiBun =
+      if pkgs.stdenv.hostPlatform.isLinux
+      then
+        pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+          pname = "bun";
+          version = "1.4.5";
+
+          src = pkgs.fetchurl {
+            url = "https://github.com/oven-sh/bun/releases/download/bun-v${finalAttrs.version}/bun-linux-${
+              if pkgs.stdenv.hostPlatform.isAarch64
+              then "aarch64"
+              else "x64-baseline"
+            }.zip";
+            hash =
+              if pkgs.stdenv.hostPlatform.isAarch64
+              then "sha256-GGVqO/DqVkH1eWrkITt1JVV5pwoP3tLzN5M3hVaM34Q="
+              else "sha256-3LI6GKHC//EtV7zvaW27tC62f94p9DgW7LWVRZokxGM=";
+          };
+
+          strictDeps = true;
+          nativeBuildInputs = with pkgs; [
+            unzip
+            autoPatchelfHook
+          ];
+          buildInputs = with pkgs; [openssl];
+
+          dontConfigure = true;
+          dontBuild = true;
+
+          installPhase = ''
+            runHook preInstall
+            install -Dm 755 ./bun $out/bin/bun
+            ln -s $out/bin/bun $out/bin/bunx
+            runHook postInstall
+          '';
+
+          meta.platforms = ["x86_64-linux" "aarch64-linux"];
+        })
+      # kunai-latest is linux-only (`stable.meta.platforms`); fall back to the
+      # nixpkgs bun on other systems so evaluation stays unchanged there.
+      else pkgs.bun;
+
     latest = pkgs.stdenvNoCC.mkDerivation {
       pname = "kunai";
       version = latestVersion;
       src = source;
 
-      nativeBuildInputs = [pkgs.bun bun2nix.hook] ++ nativeBuildInputs;
+      nativeBuildInputs = [kunaiBun bun2nix.hook] ++ nativeBuildInputs;
       inherit buildInputs;
 
       bunDeps = bun2nix.fetchBunDeps {
