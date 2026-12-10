@@ -7,10 +7,10 @@ Usage: run.py <path-to-bun2nix-binary>
 Covers:
 - lockfile v1 conversion (representative fixture drawn from KitsuneKode/kunai
   at the previously pinned revision)
-- lockfile v2 conversion (verbatim subset of the actual upstream
+- lockfile v2 conversion (representative subset of the actual upstream
   KitsuneKode/kunai bun.lock at 45e9123, written by bun 1.4.5 with
-  lockfileVersion 2, including all 13 workspace entries and one entry per
-  package metadata shape)
+  lockfileVersion 2, including all 13 workspace entries, one nested bundled
+  duplicate and one entry per package metadata shape)
 - rejection of unsupported lockfile versions
 """
 
@@ -60,7 +60,9 @@ def main():
     if len(sys.argv) != 2:
         print(__doc__)
         sys.exit(2)
-    binary = sys.argv[1]
+    # Resolve to an absolute path: the conversion runs with its own temporary
+    # cwd, so a relative binary argument would break.
+    binary = str(Path(sys.argv[1]).resolve())
 
     with tempfile.TemporaryDirectory(prefix="bun-lockfile-tests-") as temporary:
         work = Path(temporary)
