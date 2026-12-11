@@ -12,7 +12,7 @@
     runtimePath = lib.makeBinPath (
       with pkgs; [
         coreutils
-        grep
+        gnugrep
       ]
     );
 
