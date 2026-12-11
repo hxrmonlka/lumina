@@ -1,0 +1,49 @@
+{
+  "lockfileVersion": 1,
+  "workspaces": {
+    "": {
+      "name": "kunai",
+      "dependencies": {
+        "typescript": "^7.0.2",
+      },
+      "devDependencies": {
+        "@changesets/cli": "^3.0.3",
+        "turbo": "^2.11.10",
+      },
+    },
+    "apps/cli": {
+      "name": "@kitsunekode/kunai",
+      "version": "0.4.0",
+      "dependencies": {
+        "zod": "^4.6.7",
+      },
+      "devDependencies": {
+        "@kunai/core": "workspace:*",
+      },
+    },
+    "packages/core": {
+      "name": "@kunai/core",
+      "version": "0.1.1",
+    },
+  },
+  "patchedDependencies": {
+    "braces@3.0.3": "patches/braces@3.0.3.patch",
+  },
+  "packages": {
+    "@changesets/cli": ["@changesets/cli@3.0.3", "", { "dependencies": { "execa": "^9.6.1" } }, "sha512-L1i67bMfkK6iC/kDejuNO4pFgTRcWIObsD6Qof2woP1I4M8tj17DGlcpRaTzTv1DYSP5EMwWdEtR8X0Pj5Jg3Q=="],
+
+    "braces": ["braces@3.0.3", "", { "dependencies": { "fill-range": "^7.1.1" } }, "sha512-yQbXgO/OSZVD2IsiLlro+7Hf6Q18EJrKSEsdoMzKePKXct3gvD8oLcOQdIzGupr5Fj+EDe8gO/lxc1BzfMpxvA=="],
+
+    "execa": ["execa@9.6.1", "", {}, "sha512-9Be3ZoN4LmYR90tUoVu2te2BsbzHfhJyfEiAVfz7N5/zv+jduIfLrV2xdQXOHbaD6KgpGdO9PRPM1Y4Q9QkPkA=="],
+
+    "turbo": ["turbo@2.11.10", "", {}, "sha512-3GJYwig8ygEI89oaOZdduJX8/aw6O9eRPYHoIt6T3FZl9hkKjiyIspufJoVgqXihPoJu8M5CSV0DlZvzfohBCw=="],
+
+    "typescript": ["typescript@7.0.2", "", {}, "sha512-8FYau96o3NKOhbjKi/qNvG/W5jhzxkbdm5sj9AbZ/5T5sWqn3hJgLfGx27sRKZWTvyzCP8dLRBTf5tBTSRVUNA=="],
+
+    "zod": ["zod@4.6.7", "", {}, "sha512-g8W2D2kU6a8untc053fX1uVBKzM7yqAxW/3zwk83+6RyF2+SKOuV+c0wBDhUwzV1PaGapmZH+rmcUzPf+3CGwg=="],
+
+    "@kitsunekode/kunai": ["@kitsunekode/kunai@workspace:apps/cli"],
+
+    "@kunai/core": ["@kunai/core@workspace:packages/core"],
+  }
+}

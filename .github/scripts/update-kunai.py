@@ -29,7 +29,15 @@ def github_text(url):
 
 
 def run(args):
-    return subprocess.run(args, check=True, text=True, capture_output=True).stdout.strip()
+    result = subprocess.run(args, text=True, capture_output=True)
+    if result.returncode != 0:
+        diagnostics = [f"Command {args} failed with exit code {result.returncode}"]
+        if result.stdout.strip():
+            diagnostics.append(f"stdout:\n{result.stdout.strip()}")
+        if result.stderr.strip():
+            diagnostics.append(f"stderr:\n{result.stderr.strip()}")
+        raise RuntimeError("\n\n".join(diagnostics))
+    return result.stdout.strip()
 
 
 def replace_once(pattern, replacement, content, label, flags=0):
@@ -76,6 +84,27 @@ def check_patched_dependencies(upstream_package_json, content):
         )
 
 
+def check_lockfile_version(lockfile_path):
+    """Refuse lockfile versions the patched bun2nix cannot convert.
+
+    patches/bun2nix/lockfile-v2-support.patch teaches bun2nix 2.1.2 to accept
+    lockfileVersion 1 and 2 (Bun changed no on-disk package-entry encoding for
+    v2). Anything newer needs a converter update before the updater can run.
+    """
+    version_match = re.search(
+        r'"lockfileVersion"\s*:\s*(\d+)', lockfile_path.read_text(encoding="utf-8")
+    )
+    if version_match is None:
+        raise RuntimeError(f"{lockfile_path} does not declare a lockfileVersion")
+    lockfile_version = int(version_match.group(1))
+    if lockfile_version > 2:
+        raise RuntimeError(
+            f"bun.lock uses lockfileVersion {lockfile_version}, but the patched "
+            "bun2nix only converts versions 1 and 2. Extend "
+            "patches/bun2nix/lockfile-v2-support.patch (and tests/bun-lockfile) first."
+        )
+
+
 def generate_bun_dependencies(revision):
     url = f"https://github.com/{REPOSITORY}/archive/{revision}.tar.gz"
     with tempfile.TemporaryDirectory(prefix="kunai-source-") as temporary:
@@ -97,6 +126,7 @@ def generate_bun_dependencies(revision):
             (roots[0] / "package.json").read_text(encoding="utf-8")
         )
         check_patched_dependencies(upstream_package_json, PACKAGE_FILE.read_text())
+        check_lockfile_version(roots[0] / "bun.lock")
 
         output = Path("kunai-bun.nix").resolve()
         run([
@@ -104,6 +134,7 @@ def generate_bun_dependencies(revision):
             "--lock-file", str(roots[0] / "bun.lock"),
             "--output-file", str(output),
         ])
+
 
 def main():
     content = PACKAGE_FILE.read_text()
@@ -197,6 +228,7 @@ def main():
         raise RuntimeError("Latest source hash is still a placeholder")
 
     generate_bun_dependencies(revision)
+
     print(f"Kunai stable: v{release_version}; development source: {revision[:12]} ({source_version})")
 
 
