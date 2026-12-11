@@ -22,6 +22,11 @@ jobs:
       - name: Install Nix
         uses: DeterminateSystems/determinate-nix-action@v3
 
+      - name: Regression test bun lockfile conversion
+        run: |
+          out_path="$(nix build .#bun2nix-cli --no-link --print-out-paths)"
+          python3 tests/bun-lockfile/run.py "$out_path/bin/bun2nix"
+
       - name: Update packages
         shell: bash
         run: |
