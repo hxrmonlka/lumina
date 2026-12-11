@@ -76,13 +76,18 @@ jobs:
           echo "::group::Checking Kunai release and development sources"
           python3 .github/scripts/update-kunai.py
 
-          if ! git diff --quiet -- modules/packages/kunai.nix; then
-            nix build \
+          if ! git diff --quiet -- modules/packages/kunai.nix kunai-bun.nix; then
+            if nix build \
               .#packages.x86_64-linux.kunai \
               .#packages.x86_64-linux.kunai-latest \
-              --no-link
-            git add modules/packages/kunai.nix
-            updated=1
+              --no-link; then
+              git add modules/packages/kunai.nix kunai-bun.nix
+              updated=1
+            else
+              echo "Kunai validation failed; discarding Kunai updates."
+              git checkout -- modules/packages/kunai.nix
+              git checkout -- kunai-bun.nix 2>/dev/null || rm -f kunai-bun.nix
+            fi
           fi
           echo "::endgroup::"
 
