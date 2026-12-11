@@ -229,12 +229,6 @@ def main():
 
     generate_bun_dependencies(revision)
 
-    # Stage both generated files: the scheduled workflow variant on `main`
-    # only commits `modules/packages/kunai.nix` itself, which would push the
-    # new pin while leaving a stale kunai-bun.nix behind. Staging here keeps
-    # the pair consistent regardless of which workflow runs.
-    run(["git", "add", "--", str(PACKAGE_FILE), "kunai-bun.nix"])
-
     print(f"Kunai stable: v{release_version}; development source: {revision[:12]} ({source_version})")
 
 
