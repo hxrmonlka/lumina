@@ -5,7 +5,7 @@
 }: {
   perSystem = {system, ...}: let
     pname = "darling";
-    version = "unstable-2026-12-03";
+    version = "0.1.20260608";
     rev = "1afb443bc60b6fdcc67ec8afbbdad891d7226462";
 
     pkgs = import inputs.nixpkgs {inherit system;};

@@ -1,14 +1,14 @@
 {lib, ...}: {
   perSystem = {pkgs, ...}: let
     pname = "libron-font";
-    version = "0.32";
+    version = "0.33";
   in {
     packages.libron-font = pkgs.stdenvNoCC.mkDerivation {
       inherit pname version;
 
       src = pkgs.fetchurl {
         url = "https://github.com/nicoverbruggen/libron/releases/download/v${version}/Libron.zip";
-        hash = "sha256-QWhjFONJ/YAyYUm519eR/7fLVHpeg1ba6BmDG0ex/Z8=";
+        hash = "sha256-uh05yURoBKz03cqV+2sKFYC5K61l86BlUkKe1T9FisQ=";
       };
 
       nativeBuildInputs = [pkgs.unzip];

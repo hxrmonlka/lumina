@@ -5,7 +5,7 @@
 }: {
   perSystem = {system, ...}: let
     pname = "sklauncher";
-    version = "4.0.58";
+    version = "4.0.59";
 
     pkgs = import inputs.nixpkgs {
       inherit system;
@@ -15,7 +15,7 @@
 
     src = pkgs.fetchurl {
       url = "https://github.com/sklauncher/binaries/releases/download/v${version}/SKlauncher-${version}-x86_64.AppImage";
-      hash = "sha256-HOw2q5cMvA/oMpcak19FgpCN4kwxrHg5xWf+dyQZFfc=";
+      hash = "sha256-TZYkDTC9YIZprZBss7sm6hOrv0vb25OtQelws3vMhgQ=";
     };
 
     appimageContents = pkgs.appimageTools.extract {inherit pname version src;};
