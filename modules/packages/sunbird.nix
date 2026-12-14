@@ -132,6 +132,7 @@
           fi
 
           echo "sunbird: starting Discord Phoenix: \$discord" >&2
+          export LD_LIBRARY_PATH="${lib.getLib pkgs.curl}/lib\''${LD_LIBRARY_PATH:+:\$LD_LIBRARY_PATH}"
           export LD_PRELOAD="\$loader\''${LD_PRELOAD:+:\$LD_PRELOAD}"
           exec "\$discord" "\$@"
           EOF
