@@ -47,13 +47,13 @@
           nspr
           pango
           systemdLibs
-          xorg.libX11
-          xorg.libXcomposite
-          xorg.libXdamage
-          xorg.libXext
-          xorg.libXfixes
-          xorg.libXrandr
-          xorg.libxcb
+          libx11
+          libxcomposite
+          libxdamage
+          libxext
+          libxfixes
+          libxrandr
+          libxcb
         ]
       )
       ++ [pkgs.libgcc pkgs.stdenv.cc.cc.lib];
@@ -64,18 +64,17 @@
     # their directories to every ELF's RPATH unconditionally. libvulkan.so.1
     # itself ships in the tree; NVIDIA's codec libraries and the Mesa Vulkan
     # ICDs are probed through dlopen and stay with the driver.
-    appendRunpaths =
-      map (p: "${lib.getLib p}/lib") (
-        with pkgs; [
-          fontconfig
-          libGL
-          pciutils
-          pipewire
-          libva
-          wayland
-          xorg.libXcursor
-        ]
-      );
+    appendRunpaths = map (p: "${lib.getLib p}/lib") (
+      with pkgs; [
+        fontconfig
+        libGL
+        pciutils
+        pipewire
+        libva
+        wayland
+        libxcursor
+      ]
+    );
 
     package = pkgs.stdenv.mkDerivation {
       inherit pname version;
