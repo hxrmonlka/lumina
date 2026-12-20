@@ -5,7 +5,7 @@
 }: {
   perSystem = {system, ...}: let
     pname = "discord-phoenix";
-    version = "2.0.100825";
+    version = "2.0.101321";
 
     pkgs = import inputs.nixpkgs {
       inherit system;
@@ -18,11 +18,11 @@
     # against this pin and its `previous`, so any other build risks hooks
     # that miss. The hash was verified against a downloaded copy.
     src = pkgs.fetchurl {
-      url = "https://development.dl2.discordapp.net/distro/phoenix/development/linux/x64/${version}/full.distro";
-      hash = "sha256-DXwvix5nLvluDtKT46Urf/IEvJfuE2pXh/3+V73aVAI=";
+      url = "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/${version}/full.distro";
+      hash = "sha256-UMvHljG9H0JvAbd1MzwMLVeapOVlwifYu7X+OMYShXc=";
     };
 
-    # Every non-glibc DT_NEEDED entry of every ELF in the 2.0.100825 tree
+    # Every non-glibc DT_NEEDED entry of every ELF in the 2.0.101321 tree
     # (readelf -d): the CEF module pulls the X11, glib, at-spi2 (atk and
     # atk-bridge ship in at-spi2-core), nss, cups, dbus, expat, gbm and udev
     # stack; the Rust runtime and media helpers pull libstdc++, libgcc_s,
@@ -110,7 +110,7 @@
 
         mkdir -p $out
         cp -r bin lib share $out/
-        cp discord-packaging.json DiscordDevelopment $out/
+        cp discord-packaging.json Discord $out/
 
         runHook postInstall
       '';
@@ -123,7 +123,7 @@
         # discord-phoenix and DiscordDevelopment (crates/sigs CLIENTS), so
         # the executable must keep this name.
         test -f $out/bin/discord-phoenix
-        test -f $out/DiscordDevelopment
+        test -f $out/Discord
 
         # The stock interpreter /lib64/ld-linux-x86-64.so.2 must be gone.
         interp=$(${pkgs.patchelf}/bin/patchelf --print-interpreter $out/bin/discord-phoenix)
@@ -156,7 +156,7 @@
         longDescription = ''
           Discord Phoenix is Discord's native Rust client (alpha). This
           packages the build sunbird.tools pins for Linux x86-64
-          (2.0.100825, the one its loaders are verified against), unpacked
+          (2.0.101321, the one its loaders are verified against), unpacked
           from Discord's own updater package and patched for Nix: the ELF
           interpreter and RPATHs point into the store, so the client runs
           without an FHS environment, appimage-run or the imperative
