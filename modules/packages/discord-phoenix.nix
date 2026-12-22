@@ -5,7 +5,7 @@
 }: {
   perSystem = {system, ...}: let
     pname = "discord-phoenix";
-    version = "2.0.101321";
+    version = "2.0.101652";
 
     pkgs = import inputs.nixpkgs {
       inherit system;
@@ -19,10 +19,10 @@
     # that miss. The hash was verified against a downloaded copy.
     src = pkgs.fetchurl {
       url = "https://stable.dl2.discordapp.net/distro/phoenix/stable/linux/x64/${version}/full.distro";
-      hash = "sha256-UMvHljG9H0JvAbd1MzwMLVeapOVlwifYu7X+OMYShXc=";
+      hash = "sha256-UXd5pUiBUTFOCiiwI3ZQm+iWwF7L/iNf0GJpO/kaZN0=";
     };
 
-    # Every non-glibc DT_NEEDED entry of every ELF in the 2.0.101321 tree
+    # Every non-glibc DT_NEEDED entry of every ELF in the 2.0.101652 tree
     # (readelf -d): the CEF module pulls the X11, glib, at-spi2 (atk and
     # atk-bridge ship in at-spi2-core), nss, cups, dbus, expat, gbm and udev
     # stack; the Rust runtime and media helpers pull libstdc++, libgcc_s,
@@ -156,7 +156,7 @@
         longDescription = ''
           Discord Phoenix is Discord's native Rust client (alpha). This
           packages the build sunbird.tools pins for Linux x86-64
-          (2.0.101321, the one its loaders are verified against), unpacked
+          (2.0.101652, the one its loaders are verified against), unpacked
           from Discord's own updater package and patched for Nix: the ELF
           interpreter and RPATHs point into the store, so the client runs
           without an FHS environment, appimage-run or the imperative
