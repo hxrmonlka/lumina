@@ -9,7 +9,7 @@
     ...
   }: let
     pname = "sunbird";
-    version = "0.8.7";
+    version = "0.8.8";
 
     pkgs = import inputs.nixpkgs {inherit system;};
 
@@ -29,12 +29,12 @@
       # sunbird-tools/sunbird). It is a cdylib needing only glibc, whose
       # constructor hooks Desktop Phoenix when preloaded into it. Upstream's
       # launcher downloads the rolling file from assets.sunbird.tools and
-      # checks it against version.json's CRC-32; the v0.8.7 GitHub release
+      # checks it against version.json's CRC-32; the v0.8.8 GitHub release
       # asset is byte-identical to the site's copy, so the immutable release
       # URL is pinned here with a SHA-256 instead.
       loader = pkgs.fetchurl {
         url = "https://github.com/sunbird-tools/sunbird/releases/download/v${version}/libphoenix-linux-x86_64.so";
-        hash = "sha256-1jDMrnetupFr+vohsyFXzsV6aSYYzQ1JDnBsc3xcq5w=";
+        hash = "sha256-QgFrbj4eVytz9mU1rEaR+pLJOy29z207FOHxjli40Iw=";
       };
     in
       pkgs.stdenv.mkDerivation {
